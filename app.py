@@ -3,6 +3,7 @@ import os, re, json, sqlite3
 import requests
 from flask import Flask, request, jsonify, render_template
 from dotenv import load_dotenv
+from flask_cors import CORS
 
 load_dotenv()
 API_KEY = os.getenv("GEMINI_API_KEY")
@@ -15,6 +16,8 @@ UID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 BLOCKED = re.compile(r"password|passcode|otp|\bpin\b|aadhaar|passport|card number|cvv|\d{9,}", re.I)
 
 app = Flask(__name__)
+# Allow the GitHub Pages frontend (and local testing) to call this API.
+CORS(app, origins=["https://jiveshchauhan2103.github.io", "http://127.0.0.1:5000", "http://localhost:5000"])
 
 
 def db():

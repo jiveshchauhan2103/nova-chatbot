@@ -54,6 +54,9 @@ dialog ul{padding:0;list-style:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script>
+// Set this to your Render URL when the page is hosted on GitHub Pages.
+// Leave as "" when Flask serves the page itself.
+const API="https://YOUR-RENDER-URL.onrender.com";
 const $=id=>document.getElementById(id);
 let uid=localStorage.getItem("nova_uid");
 if(!uid){uid=crypto.randomUUID();localStorage.setItem("nova_uid",uid);}
@@ -76,7 +79,7 @@ function add(role,text,sources){
 function empty(){$("log").innerHTML='<div class="empty"><h2>Ask Nova anything</h2><p>It can search the web and remember what matters to you.</p></div>';}
 
 async function load(){
-  const r=await fetch("/api/history",{headers:H});const h=await r.json();
+  const r=await fetch(API+"/api/history",{headers:H});const h=await r.json();
   if(!h.length)empty();else h.forEach(m=>add(m.role,m.content,m.sources));
 }
 $("f").onsubmit=async e=>{
@@ -85,25 +88,25 @@ $("f").onsubmit=async e=>{
   const w=document.createElement("div");w.className="msg assistant typing";w.textContent="Nova is thinking...";$("log").append(w);
   $("send").disabled=true;
   try{
-    const r=await fetch("/api/chat",{method:"POST",headers:H,body:JSON.stringify({message:text,search:$("web").checked})});
+    const r=await fetch(API+"/api/chat",{method:"POST",headers:H,body:JSON.stringify({message:text,search:$("web").checked})});
     const d=await r.json();w.remove();
     d.error?add("assistant","Error: "+d.error):add("assistant",d.reply,d.sources);
   }catch(err){w.remove();add("assistant","Error: could not reach the server.");}
   $("send").disabled=false;$("in").focus();
 };
 $("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("f").requestSubmit();}});
-$("new").onclick=async()=>{await fetch("/api/history",{method:"DELETE",headers:H});empty();};
+$("new").onclick=async()=>{await fetch(API+"/api/history",{method:"DELETE",headers:H});empty();};
 async function showMem(){
-  const f=await (await fetch("/api/memory",{headers:H})).json();const ul=$("facts");ul.innerHTML="";
+  const f=await (await fetch(API+"/api/memory",{headers:H})).json();const ul=$("facts");ul.innerHTML="";
   if(!f.length)ul.innerHTML="<li>Nothing saved yet.</li>";
   f.forEach(x=>{const li=document.createElement("li");li.textContent=x.fact;
     const b=document.createElement("button");b.textContent="Forget";
-    b.onclick=async()=>{await fetch("/api/memory?id="+x.id,{method:"DELETE",headers:H});showMem();};
+    b.onclick=async()=>{await fetch(API+"/api/memory?id="+x.id,{method:"DELETE",headers:H});showMem();};
     li.append(b);ul.append(li);});
 }
 $("mem").onclick=()=>{showMem();$("dlg").showModal();};
 $("close").onclick=()=>$("dlg").close();
-$("clearmem").onclick=async()=>{await fetch("/api/memory",{method:"DELETE",headers:H});showMem();};
+$("clearmem").onclick=async()=>{await fetch(API+"/api/memory",{method:"DELETE",headers:H});showMem();};
 load();
 </script>
 </body>

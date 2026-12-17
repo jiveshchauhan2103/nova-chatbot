@@ -25,6 +25,6 @@ start command `gunicorn app:app`, and add `GEMINI_API_KEY` under Environment.
 Note: free hosts may reset the SQLite file on restart; use a persistent disk or Postgres for permanent memory.
 
 ## Project layout
-- `app.py` - API routes, Gemini call, search, memory logic
+- `app.py` - API routes, Gemini call, search, memory logic (CORS enabled for GitHub Pages)
 - `templates/index.html` - chat interface
 - `.env.example` - environment variable template

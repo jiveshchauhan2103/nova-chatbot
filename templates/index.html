@@ -56,7 +56,7 @@ dialog ul{padding:0;list-style:none}
 <script>
 // Set this to your Render URL when the page is hosted on GitHub Pages.
 // Leave as "" when Flask serves the page itself.
-const API="https://YOUR-RENDER-URL.onrender.com";
+const API="https://nova-chatbot-trcc.onrender.com";
 const $=id=>document.getElementById(id);
 let uid=localStorage.getItem("nova_uid");
 if(!uid){uid=crypto.randomUUID();localStorage.setItem("nova_uid",uid);}
@@ -89,9 +89,11 @@ $("f").onsubmit=async e=>{
   $("send").disabled=true;
   try{
     const r=await fetch(API+"/api/chat",{method:"POST",headers:H,body:JSON.stringify({message:text,search:$("web").checked})});
-    const d=await r.json();w.remove();
+    const raw=await r.text();let d;
+    try{d=JSON.parse(raw);}catch(_){d={error:"Server replied with status "+r.status+" (not JSON): "+raw.slice(0,120)};}
+    w.remove();
     d.error?add("assistant","Error: "+d.error):add("assistant",d.reply,d.sources);
-  }catch(err){w.remove();add("assistant","Error: could not reach the server.");}
+  }catch(err){w.remove();add("assistant","Error: could not reach "+API+" ("+err.message+"). Check the URL, or wait a minute if the server was asleep.");}
   $("send").disabled=false;$("in").focus();
 };
 $("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("f").requestSubmit();}});

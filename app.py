@@ -1,5 +1,7 @@
 """Nova - a small AI chatbot with web search and long-term memory."""
 import os, re, json, sqlite3
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import requests
 from flask import Flask, request, jsonify, render_template
 from dotenv import load_dotenv
@@ -9,6 +11,8 @@ load_dotenv()
 API_KEY = os.getenv("GEMINI_API_KEY")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
 DB_PATH = os.getenv("DB_PATH", "nova.db")
+APP_TZ = os.getenv("APP_TZ", "Asia/Kolkata")
+DATE_Q = re.compile(r"(today.?s? date|date today|what day|current date|what.?s the date|time now|what time)", re.I)
 HISTORY_LIMIT = 20          # recent messages sent to the model (short-term memory)
 MAX_FACTS_PER_TURN = 3
 UID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
@@ -113,11 +117,15 @@ def chat():
         past = c.execute("SELECT role, content FROM messages WHERE user_id=? ORDER BY id DESC LIMIT ?",
                          (uid, HISTORY_LIMIT)).fetchall()[::-1]
 
-    system = "You are Nova, a friendly, accurate AI assistant. Use Markdown. Be concise."
+    now = datetime.now(ZoneInfo(APP_TZ)).strftime("%A, %d %B %Y, %I:%M %p")
+    system = (f"You are Nova, a friendly, accurate AI assistant. Use Markdown. Be concise.\n"
+              f"Today's date and time is {now} ({APP_TZ}). This is correct: trust it over web results "
+              f"and over your own memory. Never guess facts. If you are not sure, or the web results "
+              f"don't answer the question, say so plainly instead of inventing details.")
     if facts:
         system += "\n\nThings you know about this user:\n- " + "\n- ".join(facts)
     sources = []
-    if data.get("search"):
+    if data.get("search") and not DATE_Q.search(msg):
         sources = web_search(msg)
         if sources:
             system += ("\n\nWeb results (use them for current facts, mention source titles, "
